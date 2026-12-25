@@ -1,0 +1,20 @@
+{
+  "mqtt_host": "127.0.0.1",
+  "mqtt_port": 1883,
+  "mqtt_user": "smartroom",
+  "mqtt_password": "BURAYA_MQTT_SIFRESI",
+  "node": "room1",
+  "http_host": "0.0.0.0",
+  "http_port": 8080,
+  "rules": {
+    "fan_on_c": 27.0,
+    "fan_off_c": 25.5,
+    "fan_max_c": 31.0,
+    "dark_lux_pct": 30,
+    "motion_off_s": 300,
+    "night_from": 23,
+    "night_to": 7,
+    "night_max_brightness": 25,
+    "override_s": 900
+  }
+}

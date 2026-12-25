@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>SmartRoom-Hub</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M16 2 29 9v14L16 30 3 23V9z' fill='%23008471'/><circle cx='16' cy='16' r='5' fill='%23fff1d6'/></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>SmartRoom-Hub</h1>
+  <span id="sim" class="chip warn" hidden>Simülasyon verisi</span>
+  <span id="link" class="chip" role="status">Bağlanıyor…</span>
+</header>
+
+<main>
+  <section class="stage" aria-label="Oda">
+    <div id="room"></div>
+    <dl class="tiles">
+      <div><dt>Sıcaklık</dt><dd id="v-temp">–</dd></div>
+      <div><dt>Nem</dt><dd id="v-hum">–</dd></div>
+      <div><dt>Ortam ışığı</dt><dd id="v-lux">–</dd></div>
+      <div><dt>Hareket</dt><dd id="v-motion">–</dd></div>
+    </dl>
+  </section>
+
+  <div class="controls">
+    <section>
+      <div class="head"><h2>Işık</h2><button id="light-on" class="switch" role="switch" aria-checked="false" aria-label="Işık"></button></div>
+      <div class="swatches" id="swatches"></div>
+      <label class="slider"><span>Parlaklık</span><input id="brightness" type="range" min="1" max="100"><output id="o-brightness"></output></label>
+      <div class="segments" id="effects" role="group" aria-label="Işık efekti">
+        <button data-v="solid">Sabit</button><button data-v="breathe">Nefes</button><button data-v="rainbow">Gökkuşağı</button>
+      </div>
+      <p class="hold" id="hold-light"></p>
+    </section>
+    <section>
+      <div class="head"><h2>Fan</h2><button id="fan-on" class="switch" role="switch" aria-checked="false" aria-label="Fan"></button></div>
+      <label class="slider"><span>Hız</span><input id="fan" type="range" min="0" max="100" step="10"><output id="o-fan"></output></label>
+      <p class="hold" id="hold-fan"></p>
+    </section>
+    <section>
+      <div class="head"><h2>Odak modu</h2><strong id="focus-left"></strong></div>
+      <div class="bar" id="focus-bar" hidden><i></i></div>
+      <form id="focus-form"><input id="focus-min" type="number" min="1" max="1440" value="25" required aria-label="Dakika"><span>dakika</span><button class="primary">Başlat</button></form>
+      <button id="focus-stop" class="primary" hidden>Durdur</button>
+    </section>
+    <section>
+      <h2>Sahneler</h2>
+      <div class="scenes" id="scenes"></div>
+    </section>
+  </div>
+
+  <section class="history">
+    <div class="head"><h2>Geçmiş</h2>
+      <div class="segments" id="range" role="group" aria-label="Zaman aralığı"><button data-v="1">1 saat</button><button data-v="24" aria-pressed="true">24 saat</button><button data-v="168">7 gün</button></div>
+    </div>
+    <div class="charts">
+      <figure><figcaption>Sıcaklık (°C)</figcaption><div class="chart" id="c-temp"></div></figure>
+      <figure><figcaption>Nem (%)</figcaption><div class="chart" id="c-hum"></div></figure>
+    </div>
+    <details><summary>Tablo olarak göster</summary><div class="table"><table><thead><tr><th>Zaman</th><th>Sıcaklık (°C)</th><th>Nem (%)</th></tr></thead><tbody id="rows"></tbody></table></div></details>
+  </section>
+
+  <section>
+    <h2>Otomasyon</h2>
+    <div class="autos" id="autos"></div>
+  </section>
+  <section>
+    <h2>Son olaylar</h2>
+    <ol class="events" id="events"></ol>
+  </section>
+</main>
+<p id="toast" role="alert" hidden></p>
+<script src="room.js"></script>
+<script src="demo.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
