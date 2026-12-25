@@ -2,7 +2,7 @@
   "mqtt_host": "127.0.0.1",
   "mqtt_port": 1883,
   "mqtt_user": "smartroom",
-  "mqtt_password": "BURAYA_MQTT_SIFRESI",
+  "mqtt_password": "YOUR_MQTT_PASSWORD",
   "node": "room1",
   "http_host": "0.0.0.0",
   "http_port": 8080,

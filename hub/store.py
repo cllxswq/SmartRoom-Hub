@@ -1,4 +1,4 @@
-"""Ölçüm geçmişi (SQLite). SD kartı yormamak için dakikada bir satır yazılır."""
+"""Measurement history (SQLite). One row per minute, to go easy on the SD card."""
 import sqlite3
 import threading
 
@@ -17,7 +17,7 @@ class Store:
             self.db.execute("DELETE FROM samples WHERE ts < ?", (int(ts) - KEEP_S,))
 
     def history(self, now, hours, points=144):
-        """Aralığı eşit dilimlere bölüp her dilimin ortalamasını verir."""
+        """Splits the range into equal buckets and returns the average of each."""
         step = max(60, int(hours * 3600 / points))
         with self.lock:
             rows = self.db.execute(

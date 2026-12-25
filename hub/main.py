@@ -1,4 +1,4 @@
-"""SmartRoom-Hub: Raspberry Pi üzerinde çalışan oda merkezi."""
+"""SmartRoom-Hub: the room hub that runs on a Raspberry Pi."""
 import argparse
 import json
 import queue
@@ -54,7 +54,7 @@ class Hub:
 
     def _send(self, command):
         if self.simulated:
-            # Kilidi tutan iş parçacığına geri dönmemek için ayrı zamanlanır, gerçek ağ gibi gecikir.
+            # Scheduled separately so it never re-enters the thread holding the lock; delayed like a real network.
             threading.Timer(0.05, self.node.receive, (command,)).start()
         else:
             self.bus.send(command)
@@ -93,7 +93,7 @@ class Hub:
     def command(self, body):
         with self.lock:
             if not self.room.online and not (isinstance(body, dict) and "auto" in body):
-                raise ConnectionError("ESP32 çevrimdışı, komut gönderilmedi")
+                raise ConnectionError("ESP32 is offline, command not sent")
             self.room.command(body, time.time())
         self.broadcast()
 
@@ -115,7 +115,7 @@ class Hub:
         data = json.dumps(self.snapshot(), ensure_ascii=False)
         with self.lock:
             for client in self.clients:
-                # Yavaş istemci en yeni durumu alsın, eskiler birikmesin.
+                # A slow client gets the latest state instead of a backlog.
                 try:
                     client.get_nowait()
                 except queue.Empty:
@@ -152,13 +152,13 @@ def make_handler(hub):
             elif url.path == "/api/history":
                 hours = parse_qs(url.query).get("hours", ["24"])[0]
                 if hours not in ("1", "24", "168"):
-                    self.reply(400, {"error": "hours 1, 24 ya da 168 olmalı"})
+                    self.reply(400, {"error": "hours must be 1, 24 or 168"})
                 else:
                     self.reply(200, hub.store.history(time.time(), int(hours)))
             elif url.path == "/api/events":
                 self.stream()
             else:
-                self.reply(404, {"error": "bulunamadı"})
+                self.reply(404, {"error": "not found"})
 
         def stream(self):
             inbox = queue.Queue(1)
@@ -177,25 +177,25 @@ def make_handler(hub):
                     try:
                         self.wfile.write(f"data: {inbox.get(timeout=10)}\n\n".encode())
                     except queue.Empty:
-                        self.wfile.write(b": bekliyor\n\n")
+                        self.wfile.write(b": waiting\n\n")
                     self.wfile.flush()
             except OSError:
-                pass  # sekme kapandı
+                pass  # the tab was closed
             finally:
                 with hub.lock:
                     hub.clients.discard(inbox)
 
         def do_POST(self):
-            # Gövde okunmadan reddedilen istekte bağlantı kapanmalı.
+            # A request rejected before its body is read must close the connection.
             self.close_connection = True
             if self.path != "/api/command":
-                return self.reply(404, {"error": "bulunamadı"})
-            # application/json şartı, başka sitelerin tarayıcı üzerinden komut göndermesini engeller.
+                return self.reply(404, {"error": "not found"})
+            # Requiring application/json stops other sites from sending commands through the browser.
             if self.headers.get_content_type() != "application/json":
-                return self.reply(415, {"error": "application/json gerekli"})
+                return self.reply(415, {"error": "application/json required"})
             length = self.headers.get("Content-Length", "")
             if not length.isdigit() or int(length) > 2048:
-                return self.reply(413, {"error": "istek boyutu geçersiz"})
+                return self.reply(413, {"error": "invalid request size"})
             try:
                 hub.command(json.loads(self.rfile.read(int(length))))
             except ConnectionError as error:
@@ -203,7 +203,7 @@ def make_handler(hub):
             except CommandError as error:
                 return self.reply(400, {"error": str(error)})
             except ValueError:
-                return self.reply(400, {"error": "geçersiz JSON"})
+                return self.reply(400, {"error": "invalid JSON"})
             self.reply(200, {"ok": True})
 
     return Handler
@@ -219,12 +219,12 @@ def load_config(path):
 
 def main():
     parser = argparse.ArgumentParser(description="SmartRoom-Hub")
-    parser.add_argument("--sim", action="store_true", help="kart ve broker olmadan dene")
+    parser.add_argument("--sim", action="store_true", help="try it without a board or broker")
     parser.add_argument("--config", type=Path, default=HERE / "config.json")
-    parser.add_argument("--port", type=int, help="web paneli portu")
+    parser.add_argument("--port", type=int, help="web dashboard port")
     args = parser.parse_args()
     if not args.sim and not args.config.exists():
-        parser.error(f"{args.config} yok. config.example.json dosyasını kopyala ya da --sim ile dene.")
+        parser.error(f"{args.config} not found. Copy config.example.json or try --sim.")
     config = load_config(args.config)
     if args.sim:
         config["http_host"] = "127.0.0.1"
@@ -233,7 +233,7 @@ def main():
     server = ThreadingHTTPServer((config["http_host"], port), make_handler(hub))
     server.daemon_threads = True
     hub.start()
-    print(f"Panel: http://localhost:{port}" + ("  (simülasyon)" if args.sim else ""), flush=True)
+    print(f"Dashboard: http://localhost:{port}" + ("  (simulation)" if args.sim else ""), flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

@@ -1,9 +1,9 @@
-// Odanın izometrik çizimi. Işık, fan, gün ışığı ve hareket gerçek duruma göre değişir.
+// Isometric drawing of the room. Light, fan, daylight and motion follow the real state.
 window.Room = (() => {
   const S = 40, C = S * Math.cos(Math.PI / 6), H = S / 2;
   const at = (x, y, z) => [(x - y) * C, (x + y) * H - z * S].map(n => +n.toFixed(1));
   const poly = (points, fill, extra = "") => `<polygon points="${points.map(p => at(...p)).join(" ")}" fill="${fill}" ${extra}/>`;
-  // Düzlem yardımcıları: içerik oda biriminde (z yukarı) çizilir.
+  // Plane helpers: content is drawn in room units (z up).
   const onFloor = (z, inner) => `<g transform="matrix(${C} ${H} ${-C} ${H} 0 ${-z * S})">${inner}</g>`;
   const facingY = (y, inner) => `<g transform="matrix(${C} ${H} 0 ${-S} ${-C * y} ${H * y})">${inner}</g>`;
   const facingX = (x, inner) => `<g transform="matrix(${-C} ${H} 0 ${-S} ${C * x} ${H * x})">${inner}</g>`;
@@ -28,27 +28,27 @@ window.Room = (() => {
       poly([[0, 0, 0], [0, 10, 0], [0, 10, TALL], [0, 0, TALL]], "#93a7c9"),
       poly([[0, 0, 0], [10, 0, 0], [10, 0, TALL], [0, 0, TALL]], "#aebfdb"),
       facingX(0, rect(0, 0, 10, 0.3, "#dfe6f1")), facingY(0, rect(0, 0, 10, 0.3, "#eef2f8")),
-      // Halı
+      // Rug
       onFloor(0.02, `<circle cx="5.4" cy="6" r="2.9" fill="#2f6f73"/><circle cx="5.4" cy="6" r="2.45" fill="none" stroke="#8fd3c4" stroke-width=".12"/>`),
-      // Raf, Raspberry Pi ve kitaplar
+      // Shelf, Raspberry Pi and books
       box(2.3, 0, 4.2, 2.1, 0.7, 0.12, WOOD),
       box(3.6, 0.15, 4.32, 0.14, 0.45, 0.8, ["#ff9d7a", "#e46e4b", "#c65837"]), box(3.76, 0.15, 4.32, 0.16, 0.45, 0.65, ["#ffd98a", "#e6b450", "#c99a3c"]), box(3.95, 0.15, 4.32, 0.14, 0.45, 0.75, TEAL),
       box(2.5, 0.15, 4.32, 0.85, 0.45, 0.2, ["#59d18c", "#2f9e62", "#258552"]),
-      // Tablo
+      // Picture
       facingY(0.02, rect(7.5, 4.3, 1.7, 1.35, "#f4f6fa") + rect(7.62, 4.42, 1.46, 1.11, "#24476b") + `<path d="M7.62 4.42l.5.6.35-.35.61.6V4.42z" fill="#e8896b"/><circle cx="7.98" cy="5.22" r=".14" fill="#ffd98a"/>`),
-      // Yatak
+      // Bed
       box(0.15, 4, 0, 2.9, 5.7, 0.55, WOOD), box(0.2, 4.05, 0.55, 2.8, 5.6, 0.45, WHITE),
       box(0.2, 5.8, 0.6, 2.85, 3.9, 0.5, TEAL), box(0.6, 4.2, 1, 2, 1.1, 0.25, WHITE),
-      // Lambader
+      // Floor lamp
       onFloor(0.02, `<circle cx="1.1" cy="1.1" r=".55" fill="#293246"/>`), box(1.05, 1.05, 0, 0.1, 0.1, 4.5, DARK),
-      // Masa
+      // Desk
       box(3, 0.3, 0, 0.18, 2, 2.2, WOOD), box(9.3, 0.3, 0, 0.18, 2, 2.2, WOOD), box(3, 0.3, 2.2, 6.5, 2, 0.16, WOOD),
       box(5.4, 0.7, 2.36, 0.9, 0.5, 0.08, DARK), box(5.75, 0.8, 2.4, 0.2, 0.15, 0.4, DARK), box(4.5, 0.75, 2.75, 2.7, 0.14, 1.65, DARK),
       box(5, 1.5, 2.36, 1.6, 0.5, 0.07, WHITE), box(6.85, 1.6, 2.36, 0.22, 0.3, 0.08, WHITE),
       box(3.2, 1.3, 2.36, 0.65, 0.4, 0.1, ["#3a4a6b", "#1f2940", "#1a2236"]),
-      // Fan gövdesi
+      // Fan body
       box(8.3, 1.1, 2.36, 0.8, 0.6, 0.1, DARK), box(8.63, 1.35, 2.4, 0.14, 0.12, 0.9, DARK),
-      // Bitki
+      // Plant
       box(8.9, 8.6, 0, 0.8, 0.8, 0.75, ["#6d4a35", "#e8896b", "#cf7356"]),
     ].join("");
     const [px, py] = at(9.3, 9, 0.75);
@@ -73,7 +73,7 @@ window.Room = (() => {
       `<g transform="translate(5.85 0) scale(1 -1)" text-anchor="middle" font-family="system-ui, sans-serif"><text id="r-label" y="-3.92" font-size=".22" fill="#8fd3c4"></text><text id="r-value" y="-3.22" font-size=".62" font-weight="700" fill="#e9fff9"></text></g>` +
       rect(4.6, 2.86, 2.5, 0.09, "#35c9ae", 'id="r-progress"'));
 
-    return `<svg class="scene" viewBox="-400 -285 800 735" role="img" aria-label="Odanın canlı görünümü">
+    return `<svg class="scene" viewBox="-400 -285 800 735" role="img" aria-label="Live view of the room">
       <defs>
         <clipPath id="r-clip"><polygon points="${OUTLINE.map(p => at(...p)).join(" ")}"/></clipPath>
         <radialGradient id="r-wide"><stop class="lampstop" offset="0" stop-opacity=".95"/><stop class="lampstop" offset=".35" stop-opacity=".45"/><stop class="lampstop" offset="1" stop-opacity="0"/></radialGradient>
@@ -149,8 +149,8 @@ window.Room = (() => {
       target = s.online ? s.fan : 0;
       if (target && !frame && !still.matches) { last = performance.now(); frame = requestAnimationFrame(spin); }
       const f = s.focus;
-      $("label").textContent = f.left ? "ODAK MODU" : "ODA";
-      $("value").textContent = f.left ? App.clock(f.left) : s.sensors.temp == null ? "–" : s.sensors.temp.toFixed(1).replace(".", ",") + "°";
+      $("label").textContent = f.left ? "FOCUS MODE" : "ROOM";
+      $("value").textContent = f.left ? App.clock(f.left) : s.sensors.temp == null ? "–" : s.sensors.temp.toFixed(1) + "°";
       $("progress").setAttribute("width", f.left ? 2.5 * f.left / f.total : 0);
     };
   };

@@ -124,7 +124,7 @@ class CommandTests(RoomCase):
     def test_rejects_bad_commands_without_sending(self):
         bad = [None, [], {}, {"x": 1}, {"fan": 101}, {"fan": True}, {"fan": "5"}, {"light": {}},
                {"light": {"color": "red"}}, {"light": {"brightness": 0}}, {"light": {"effect": "x"}},
-               {"light": {"evil": 1}}, {"scene": "yok"}, {"scene": []}, {"focus": 1441}, {"focus": False},
+               {"light": {"evil": 1}}, {"scene": "none"}, {"scene": []}, {"focus": 1441}, {"focus": False},
                {"auto": {"x": True}}, {"auto": {"fan": 1}}, {"fan": 1, "focus": 1}]
         for body in bad:
             with self.subTest(body=body), self.assertRaises(CommandError):
@@ -132,8 +132,8 @@ class CommandTests(RoomCase):
         self.assertEqual(self.sent, [])
 
     def test_scene_is_remembered_until_light_changes(self):
-        self.room.command({"scene": "film"}, 0)
-        self.assertEqual(self.room.scene, "film")
+        self.room.command({"scene": "movie"}, 0)
+        self.assertEqual(self.room.scene, "movie")
         self.room.command({"light": {"brightness": 50}}, 1)
         self.assertIsNone(self.room.scene)
 

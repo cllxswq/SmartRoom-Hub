@@ -1,29 +1,29 @@
-"""Odanın beyni: durum, sahneler, otomasyon kuralları ve odak modu.
+"""The brain of the room: state, scenes, automation rules and focus mode.
 
-Bu dosya ağ, dosya ya da saat bilmez. Zaman `now` ile dışarıdan verilir,
-komutlar `send` ile dışarı çıkar. Bu sayede her kural kartsız test edilir.
+This file knows nothing about networks, files or clocks. Time comes in as `now`
+and commands go out through `send`, so every rule can be tested without a board.
 """
 import math
 
 DEFAULT_RULES = {
-    "fan_on_c": 27.0,             # fan bu sıcaklıkta açılır
-    "fan_off_c": 25.5,            # bunun altında kapanır (aç-kapa titremesini önler)
-    "fan_max_c": 31.0,            # bu sıcaklıkta fan tam hız
-    "dark_lux_pct": 30,           # ışık yüzdesi bunun altındaysa oda karanlık
-    "motion_off_s": 300,          # hareketsizlikte ışığın kapanma süresi
+    "fan_on_c": 27.0,             # the fan turns on at this temperature
+    "fan_off_c": 25.5,            # and off below this one (prevents on/off flicker)
+    "fan_max_c": 31.0,            # full fan speed at this temperature
+    "dark_lux_pct": 30,           # the room is dark below this light percentage
+    "motion_off_s": 300,          # light turns off after this long without motion
     "night_from": 23,
     "night_to": 7,
-    "night_max_brightness": 25,   # gece otomatik ışığın üst sınırı
-    "override_s": 900,            # elle müdahaleden sonra otomasyon bu kadar bekler
+    "night_max_brightness": 25,   # upper limit for the automatic light at night
+    "override_s": 900,            # automation waits this long after a manual change
 }
 
 SCENES = {
-    "calisma": {"name": "Çalışma", "light": {"on": True, "color": "#fff1d6", "brightness": 100, "effect": "solid"}},
-    "film": {"name": "Film", "light": {"on": True, "color": "#5b3dff", "brightness": 22, "effect": "solid"}},
-    "gunbatimi": {"name": "Gün batımı", "light": {"on": True, "color": "#ff6a2b", "brightness": 60, "effect": "breathe"}},
-    "parti": {"name": "Parti", "light": {"on": True, "color": "#ff2bd6", "brightness": 90, "effect": "rainbow"}},
-    "gece": {"name": "Gece", "light": {"on": True, "color": "#ff7a30", "brightness": 8, "effect": "solid"}, "fan": 0},
-    "kapali": {"name": "Hepsi kapalı", "light": {"on": False}, "fan": 0},
+    "work": {"name": "Work", "light": {"on": True, "color": "#fff1d6", "brightness": 100, "effect": "solid"}},
+    "movie": {"name": "Movie", "light": {"on": True, "color": "#5b3dff", "brightness": 22, "effect": "solid"}},
+    "sunset": {"name": "Sunset", "light": {"on": True, "color": "#ff6a2b", "brightness": 60, "effect": "breathe"}},
+    "party": {"name": "Party", "light": {"on": True, "color": "#ff2bd6", "brightness": 90, "effect": "rainbow"}},
+    "night": {"name": "Night", "light": {"on": True, "color": "#ff7a30", "brightness": 8, "effect": "solid"}, "fan": 0},
+    "off": {"name": "All off", "light": {"on": False}, "fan": 0},
 }
 
 FOCUS_LIGHT = {"on": True, "color": "#7fe8d2", "brightness": 80, "effect": "solid"}
@@ -34,40 +34,40 @@ AUTOMATIONS = ("fan", "motion", "night")
 
 
 class CommandError(ValueError):
-    """Panelden gelen komut geçersiz."""
+    """Invalid command from the dashboard."""
 
 
 def number(value, low, high, what):
     if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
-        raise CommandError(f"{what} sayı olmalı")
+        raise CommandError(f"{what} must be a number")
     if not low <= value <= high:
-        raise CommandError(f"{what} {low} ile {high} arasında olmalı")
+        raise CommandError(f"{what} must be between {low} and {high}")
     return int(value)
 
 
 def clean_light(raw):
-    """Bilinmeyen alanları ve bozuk değerleri karta göndermeden reddeder."""
+    """Rejects unknown fields and bad values before they reach the board."""
     if not isinstance(raw, dict) or not raw:
-        raise CommandError("ışık komutu boş")
+        raise CommandError("the light command is empty")
     out = {}
     for key, value in raw.items():
         if key == "on":
             if not isinstance(value, bool):
-                raise CommandError("on true/false olmalı")
+                raise CommandError("on must be true/false")
             out[key] = value
         elif key == "color":
             digits = value[1:] if isinstance(value, str) else ""
             if len(digits) != 6 or value[0] != "#" or any(c not in "0123456789abcdefABCDEF" for c in digits):
-                raise CommandError("renk #rrggbb biçiminde olmalı")
+                raise CommandError("color must look like #rrggbb")
             out[key] = value.lower()
         elif key == "brightness":
-            out[key] = number(value, 1, 100, "parlaklık")
+            out[key] = number(value, 1, 100, "brightness")
         elif key == "effect":
             if value not in EFFECTS:
-                raise CommandError("bilinmeyen efekt")
+                raise CommandError("unknown effect")
             out[key] = value
         else:
-            raise CommandError(f"bilinmeyen alan: {key}")
+            raise CommandError(f"unknown field: {key}")
     return out
 
 
@@ -76,7 +76,7 @@ class Room:
         self.send = send
         self.rules = {**DEFAULT_RULES, **(rules or {})}
         if not self.rules["fan_off_c"] < self.rules["fan_on_c"] < self.rules["fan_max_c"]:
-            raise ValueError("fan_off_c < fan_on_c < fan_max_c olmalı")
+            raise ValueError("must satisfy fan_off_c < fan_on_c < fan_max_c")
         self.on_event = on_event or (lambda kind, text: None)
         self.online = False
         self.sensors = {"temp": None, "hum": None, "lux": None, "motion": None, "rssi": None, "uptime": None}
@@ -92,14 +92,14 @@ class Room:
         self.celebrate_until = None
         self.before_focus = None
 
-    # ---- ESP32'den gelenler ----
+    # ---- From the ESP32 ----
     def node_status(self, online):
         if online != self.online:
             self.online = online
-            self.on_event("node", "ESP32 bağlandı" if online else "ESP32 bağlantısı koptu")
+            self.on_event("node", "ESP32 connected" if online else "ESP32 disconnected")
 
     def node_state(self, state):
-        """Kartın bildirdiği gerçek durum her zaman bizim tahminimizi ezer."""
+        """The real state reported by the board always overrides our guess."""
         light = state.get("light")
         if isinstance(light, dict):
             for key, value in light.items():
@@ -124,32 +124,32 @@ class Room:
         self.run_rules(now)
 
     def button(self, n, now):
-        """Kart 1 ve 2 numaralı butonu kendisi uygular, biz yalnızca otomasyonu bekletiriz."""
+        """The board handles buttons 1 and 2 itself; we only pause the automation."""
         if n == 1:
             self._manual("light", now)
-            self.on_event("button", "Buton 1: ışık")
+            self.on_event("button", "Button 1: light")
         elif n == 2:
             self._manual("fan", now)
-            self.on_event("button", "Buton 2: fan")
+            self.on_event("button", "Button 2: fan")
         elif n == 3:
             self.stop_focus(now) if self.focus_until else self.start_focus(25, now)
 
-    # ---- Panelden gelenler ----
+    # ---- From the dashboard ----
     def command(self, body, now):
         if not isinstance(body, dict) or len(body) != 1:
-            raise CommandError("tek bir komut gönder")
+            raise CommandError("send exactly one command")
         kind, value = next(iter(body.items()))
         if kind == "light":
             patch = clean_light(value)
             self._manual("light", now)
             self._set_light(patch)
         elif kind == "fan":
-            speed = number(value, 0, 100, "fan hızı")
+            speed = number(value, 0, 100, "fan speed")
             self._manual("fan", now)
             self._set_fan(speed)
         elif kind == "scene":
             if not isinstance(value, str) or value not in SCENES:
-                raise CommandError("bilinmeyen sahne")
+                raise CommandError("unknown scene")
             scene = SCENES[value]
             self._manual("light", now)
             self._set_light(scene["light"])
@@ -157,15 +157,15 @@ class Room:
                 self._manual("fan", now)
                 self._set_fan(scene["fan"])
             self.scene = value
-            self.on_event("scene", f"Sahne: {scene['name']}")
+            self.on_event("scene", f"Scene: {scene['name']}")
         elif kind == "auto":
             if not isinstance(value, dict) or not value:
-                raise CommandError("otomasyon komutu boş")
+                raise CommandError("the automation command is empty")
             for name, enabled in value.items():
                 if name not in AUTOMATIONS or not isinstance(enabled, bool):
-                    raise CommandError("bilinmeyen otomasyon")
+                    raise CommandError("unknown automation")
             self.auto.update(value)
-            # Otomasyonu açan kişi hemen çalışmasını bekler.
+            # Someone who turns an automation on expects it to act right away.
             if value.get("fan"):
                 self.hold["fan"] = 0.0
             if value.get("motion"):
@@ -175,11 +175,11 @@ class Room:
             if value == 0 and not isinstance(value, bool):
                 self.stop_focus(now)
             else:
-                self.start_focus(number(value, 1, 1440, "süre"), now)
+                self.start_focus(number(value, 1, 1440, "duration"), now)
         else:
-            raise CommandError("bilinmeyen komut")
+            raise CommandError("unknown command")
 
-    # ---- Odak modu ----
+    # ---- Focus mode ----
     def start_focus(self, minutes, now):
         if self.focus_until is None and self.celebrate_until is None:
             self.before_focus = dict(self.light)
@@ -187,30 +187,30 @@ class Room:
         self.focus_total = minutes * 60
         self.focus_until = now + self.focus_total
         self._set_light(FOCUS_LIGHT)
-        self.on_event("focus", f"Odak modu başladı: {minutes} dk")
+        self.on_event("focus", f"Focus mode started: {minutes} min")
 
     def stop_focus(self, now):
         if self.focus_until is None:
             return
         self.focus_until = None
         self._restore_light(now)
-        self.on_event("focus", "Odak modu durduruldu")
+        self.on_event("focus", "Focus mode stopped")
 
     def _restore_light(self, now):
         if self.before_focus:
             self._set_light(self.before_focus)
         self.before_focus = None
-        self.last_motion = now  # geri gelen ışık hemen sönmesin
+        self.last_motion = now  # keep the restored light from turning off at once
 
-    # ---- Kurallar ----
+    # ---- Rules ----
     def tick(self, now):
         if self.focus_until is not None and now >= self.focus_until:
             self.focus_until = None
-            # Işık odak sırasında elle değiştiyse geri dönülecek ışık odur.
+            # If the light was changed by hand during focus, that is the light to return to.
             self.before_focus = self.before_focus or dict(self.light)
             self.celebrate_until = now + FOCUS_DONE_S
             self._set_light(FOCUS_DONE_LIGHT)
-            self.on_event("focus", "Odak süresi tamamlandı")
+            self.on_event("focus", "Focus time is up")
         elif self.celebrate_until is not None and now >= self.celebrate_until:
             self.celebrate_until = None
             self._restore_light(now)
@@ -220,7 +220,7 @@ class Room:
         start, end = self.rules["night_from"], self.rules["night_to"]
         return start <= hour < end if start <= end else hour >= start or hour < end
 
-    hour = staticmethod(lambda: 12)  # main.py gerçek saati bağlar
+    hour = staticmethod(lambda: 12)  # main.py plugs in the real clock
 
     def run_rules(self, now):
         if not self.online:
@@ -237,12 +237,12 @@ class Room:
             target = 0
         elif temp >= on or self.fan:
             share = min(1.0, max(0.0, (temp - on) / (top - on)))
-            target = 40 + round(share * 6) * 10  # %40-100, onar onar
+            target = 40 + round(share * 6) * 10  # 40-100%, in steps of ten
         else:
             target = 0
         if target != self.fan:
             if bool(target) != bool(self.fan):
-                self.on_event("auto", f"{temp:.1f} °C: fan {'açıldı' if target else 'kapandı'}")
+                self.on_event("auto", f"{temp:.1f} °C: fan {'on' if target else 'off'}")
             self._set_fan(target)
 
     def _motion_rule(self, now):
@@ -257,23 +257,23 @@ class Room:
                 light.update(color="#ff7a30", brightness=self.rules["night_max_brightness"])
             self._set_light(light)
             self.auto_lit = True
-            self.on_event("auto", "Karanlıkta hareket: ışık açıldı")
+            self.on_event("auto", "Motion in the dark: light on")
         elif self.auto_lit and self.light["on"] and self.last_motion is not None \
                 and now - self.last_motion >= self.rules["motion_off_s"]:
             self._set_light({"on": False})
             self.auto_lit = False
-            self.on_event("auto", "Hareket yok: ışık kapandı")
+            self.on_event("auto", "No motion: light off")
 
-    # ---- Ortak ----
+    # ---- Shared ----
     def _manual(self, device, now):
         self.hold[device] = now + self.rules["override_s"]
         self.scene = None
         if device == "light":
             self.auto_lit = False
             if self.celebrate_until is not None:
-                self.light.update(self.before_focus)  # kutlama rengi kalıcı olmasın
+                self.light.update(self.before_focus)  # do not let the celebration color stick
                 self.celebrate_until = None
-            # Elle seçilen ışık, odak bitince eskisiyle ezilmesin.
+            # A light picked by hand must not be overwritten when focus ends.
             self.before_focus = None
 
     def _set_light(self, patch):

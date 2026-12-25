@@ -1,13 +1,13 @@
-// Sunucusuz tanıtım (GitHub Pages ya da ?demo). Gerçek kurallar hub/core.py içindedir,
-// burada yalnızca panelin gezilebilmesi için küçük bir taklidi çalışır.
+// Serverless demo (GitHub Pages or ?demo). The real rules live in hub/core.py;
+// this is only a small imitation so the dashboard can be explored.
 window.Demo = function () {
   const scenes = {
-    calisma: ["Çalışma", { on: true, color: "#fff1d6", brightness: 100, effect: "solid" }],
-    film: ["Film", { on: true, color: "#5b3dff", brightness: 22, effect: "solid" }],
-    gunbatimi: ["Gün batımı", { on: true, color: "#ff6a2b", brightness: 60, effect: "breathe" }],
-    parti: ["Parti", { on: true, color: "#ff2bd6", brightness: 90, effect: "rainbow" }],
-    gece: ["Gece", { on: true, color: "#ff7a30", brightness: 8, effect: "solid" }, 0],
-    kapali: ["Hepsi kapalı", { on: false }, 0],
+    work: ["Work", { on: true, color: "#fff1d6", brightness: 100, effect: "solid" }],
+    movie: ["Movie", { on: true, color: "#5b3dff", brightness: 22, effect: "solid" }],
+    sunset: ["Sunset", { on: true, color: "#ff6a2b", brightness: 60, effect: "breathe" }],
+    party: ["Party", { on: true, color: "#ff2bd6", brightness: 90, effect: "rainbow" }],
+    night: ["Night", { on: true, color: "#ff7a30", brightness: 8, effect: "solid" }, 0],
+    off: ["All off", { on: false }, 0],
   };
   const s = {
     online: true, mqtt: true, simulated: true, sensors: {}, fan: 0, scene: null,
@@ -30,22 +30,22 @@ window.Demo = function () {
     for (const d of ["light", "fan"]) s.hold[d] = Math.max(0, Math.round((until[d] - now) / 1000));
     if (s.focus.left) {
       s.focus.left = Math.max(0, Math.ceil((until.focus - now) / 1000));
-      if (!s.focus.left) { Object.assign(s.light, before); log("Odak süresi tamamlandı"); }
+      if (!s.focus.left) { Object.assign(s.light, before); log("Focus time is up"); }
     }
     if (s.auto.fan && !s.hold.fan) {
       const next = temp <= 25.5 ? 0 : temp >= 27 || s.fan ? 40 + Math.round(Math.min(1, Math.max(0, (temp - 27) / 4)) * 6) * 10 : 0;
-      if (!next !== !s.fan) log(`${temp.toFixed(1)} °C: fan ${next ? "açıldı" : "kapandı"}`);
+      if (!next !== !s.fan) log(`${temp.toFixed(1)} °C: fan ${next ? "on" : "off"}`);
       s.fan = next;
     }
     if (s.auto.motion && !s.hold.light && !s.focus.left && s.sensors.motion && s.sensors.lux < 30 && !s.light.on) {
       Object.assign(s.light, { on: true, color: "#ffd9a0", brightness: 80, effect: "solid" });
-      log("Karanlıkta hareket: ışık açıldı");
+      log("Motion in the dark: light on");
     }
     notify(structuredClone(s));
   }
 
   return {
-    subscribe(callback) { notify = callback; log("ESP32 bağlandı"); step(); setInterval(step, 1000); },
+    subscribe(callback) { notify = callback; log("ESP32 connected"); step(); setInterval(step, 1000); },
     async command(body) {
       const [kind, value] = Object.entries(body)[0];
       if (kind === "light") { Object.assign(s.light, value); s.scene = null; hold("light"); }
@@ -55,16 +55,16 @@ window.Demo = function () {
         const [name, light, fan] = scenes[value];
         Object.assign(s.light, light); hold("light"); s.scene = value;
         if (fan !== undefined) { s.fan = fan; hold("fan"); }
-        log("Sahne: " + name);
+        log("Scene: " + name);
       }
       if (kind === "focus" && value) {
         if (!s.focus.left) before = { ...s.light };
         until.focus = Date.now() + value * 6e4;
         s.focus = { left: value * 60, total: value * 60 }; s.scene = null;
         Object.assign(s.light, { on: true, color: "#7fe8d2", brightness: 80, effect: "solid" });
-        log(`Odak modu başladı: ${value} dk`);
+        log(`Focus mode started: ${value} min`);
       } else if (kind === "focus" && s.focus.left) {
-        s.focus = { left: 0, total: 0 }; Object.assign(s.light, before); log("Odak modu durduruldu");
+        s.focus = { left: 0, total: 0 }; Object.assign(s.light, before); log("Focus mode stopped");
       }
       notify(structuredClone(s));
     },

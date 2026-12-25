@@ -1,82 +1,82 @@
 <p align="center">
-  <a href="https://cllxswq.github.io/SmartRoom-Hub/hub/static/?demo"><img src="docs/oda.gif" width="640" alt="İzometrik oda: gün batar, hareket algılanınca lamba yanar, odak modu başlar, fan döner ve ışık renk değiştirir"></a>
+  <a href="https://cllxswq.github.io/SmartRoom-Hub/hub/static/?demo"><img src="docs/room.gif" width="640" alt="Isometric room: the sun sets, the lamp turns on when motion is detected, focus mode starts, the fan spins and the light changes color"></a>
 </p>
 
 <h1 align="center">SmartRoom-Hub</h1>
 
 <p align="center">
-  Raspberry Pi ve ESP32 ile çalışan akıllı oda. Panelde gördüğün oda, gerçek odanın canlı hâli.
+  A smart room built with a Raspberry Pi and an ESP32. The room on the dashboard is a live view of the real one.
 </p>
 
 <p align="center">
-  <b><a href="https://cllxswq.github.io/SmartRoom-Hub/hub/static/?demo">Canlı demoyu dene</a></b> ·
-  <a href="#kartsız-dene">Kartsız dene</a> ·
-  <a href="#kurulum">Kurulum</a> ·
-  <a href="#sınırlar">Sınırlar</a>
+  <b><a href="https://cllxswq.github.io/SmartRoom-Hub/hub/static/?demo">Try the live demo</a></b> ·
+  <a href="#try-it-without-a-board">Try it without a board</a> ·
+  <a href="#setup">Setup</a> ·
+  <a href="#limitations">Limitations</a>
 </p>
 
-Işığı açınca çizimdeki lamba yanar, fan hızlanınca pervane hızlanır, hava kararınca pencerede yıldızlar çıkar. Lambaya ve fana çizimin üstünden de basabilirsin.
+Turn on the light and the lamp in the drawing lights up. Speed up the fan and its blades spin faster. When it gets dark, stars appear in the window. You can also click the lamp and the fan right in the drawing.
 
-Bulut yok, hesap yok. Her şey ev ağında kalır.
+No cloud, no account. Everything stays on your home network.
 
-> **Durum: aktif geliştiriliyor.** Hub, panel ve MQTT haberleşmesi sahte bir ESP32 ile uçtan uca denendi, ESP32 kodu derleniyor. Gerçek kartlarla ve Raspberry Pi üzerinde deneme sırada.
+> **Status: in active development.** The hub, dashboard and MQTT communication have been tested end to end with a simulated ESP32, and the ESP32 code compiles. Testing on real boards and on a Raspberry Pi is next.
 
-![Web paneli, simülasyon verisiyle](docs/panel.png)
+![Web dashboard with simulated data](docs/panel.png)
 
-## Neler yapar?
+## What does it do?
 
-| Özellik | Nasıl çalışır? |
+| Feature | How it works |
 |---|---|
-| **Akıllı fan** | 27 °C'de açılır, ısındıkça hızlanır, 25,5 °C'nin altında kapanır |
-| **Hareketle ışık** | Oda karanlıksa ve hareket varsa yanar, 5 dakika hareketsizlikte söner |
-| **Gece kısması** | 23.00-07.00 arasında otomatik ışık loş ve sıcak yanar |
-| **Odak modu** | Süre boyunca odak ışığı yanar, bitince 10 saniye yeşil nefes alır ve eski ışığa döner |
-| **Sahneler** | Çalışma, Film, Gün batımı, Parti, Gece, Hepsi kapalı |
-| **Geçmiş** | Sıcaklık ve nem 30 gün saklanır, panelde 1 saat, 24 saat ve 7 günlük grafik |
+| **Smart fan** | Turns on at 27 °C, speeds up as it gets warmer, turns off below 25.5 °C |
+| **Motion light** | Turns on when the room is dark and there is motion, off after 5 minutes without motion |
+| **Night dimming** | Between 23:00 and 07:00 the automatic light is dim and warm |
+| **Focus mode** | A focus light stays on for the whole session, then breathes green for 10 seconds and returns to the previous light |
+| **Scenes** | Work, Movie, Sunset, Party, Night, All off |
+| **History** | Temperature and humidity are kept for 30 days, with 1 hour, 24 hour and 7 day charts |
 
-**Son söz sende.** Işığa ya da fana elle dokunursan otomasyon o cihaz için 15 dakika bekler.
-**Pi kapansa da çalışır.** Işık ve fan butonları doğrudan ESP32'ye bağlıdır.
+**You have the last word.** Change the light or fan by hand and the automation leaves that device alone for 15 minutes.
+**Works even if the Pi is off.** The light and fan buttons are wired straight to the ESP32.
 
-## Sistem
+## System
 
-![ESP32 ölçümleri MQTT ile Raspberry Pi'ye gönderir, tarayıcı paneli canlı izler](docs/sistem.svg)
+![The ESP32 sends readings to the Raspberry Pi over MQTT, and the browser follows the dashboard live](docs/system.svg)
 
-| MQTT konusu | Yön | Örnek |
+| MQTT topic | Direction | Example |
 |---|---|---|
 | `smartroom/room1/telemetry` | ESP32 → Pi | `{"temp":24.6,"hum":45,"lux":62,"motion":true,"rssi":-56,"uptime":840}` |
 | `smartroom/room1/state` | ESP32 → Pi | `{"light":{"on":true,"color":"#ff6a2b","brightness":60,"effect":"breathe"},"fan":40}` |
 | `smartroom/room1/set` | Pi → ESP32 | `{"fan":70}` |
 | `smartroom/room1/button` | ESP32 → Pi | `{"n":3}` |
-| `smartroom/room1/status` | ESP32 → Pi | `online`, bağlantı koparsa broker `offline` yayınlar |
+| `smartroom/room1/status` | ESP32 → Pi | `online`; the broker publishes `offline` if the connection drops |
 
-## Kartsız dene
+## Try it without a board
 
 ```
 cd hub
 python3 main.py --sim
 ```
 
-Windows'ta `py main.py --sim`. Sonra <http://localhost:8080> adresini aç. Ek paket gerekmez. Simülasyonda bir gün 4 dakika sürer, gece olmasını bekle.
+On Windows: `py main.py --sim`. Then open <http://localhost:8080>. No extra packages needed. A simulated day lasts 4 minutes, so wait for nightfall.
 
-## Devre
+## Wiring
 
-![ESP32 bağlantı şeması](docs/devre.svg)
+![ESP32 wiring diagram](docs/wiring.svg)
 
-| Pin | Parça |
+| Pin | Part |
 |---|---|
-| 13, 14, 27 | Işık, fan ve odak butonu > GND |
-| 25, 26, 33 | Ortak katot RGB LED'in R, G, B bacakları (her birine 220 Ω) |
-| 32 | IRLZ44N MOSFET kapısı (220 Ω seri, 10 kΩ GND'ye) > 5V fan |
-| 4 | DHT22 modülü |
+| 13, 14, 27 | Light, fan and focus buttons > GND |
+| 25, 26, 33 | R, G, B legs of a common-cathode RGB LED (220 Ω each) |
+| 32 | IRLZ44N MOSFET gate (220 Ω in series, 10 kΩ to GND) > 5V fan |
+| 4 | DHT22 module |
 | 23 | PIR (HC-SR501) |
-| 34 | LDR ve 10 kΩ gerilim bölücü |
+| 34 | LDR and 10 kΩ voltage divider |
 
-- Fanı ESP32 pininden ya da 3V3'ten besleme. Ayrı 5V kaynak kullan ve GND'leri birleştir.
-- 1N5819 diyotun çizgili ucu 5V tarafına bakar.
-- Bütün parçalar şart değil. Olmayan sensörü `room_node.ino` başında `0` yap.
-- Ortak anotlu LED için `COMMON_ANODE 1` yap, uzun bacağı GND yerine 3V3'e bağla.
+- Don't power the fan from an ESP32 pin or from 3V3. Use a separate 5V supply and join the grounds.
+- The striped end of the 1N5819 diode faces the 5V side.
+- Not every part is required. Set missing sensors to `0` at the top of `room_node.ino`.
+- For a common-anode LED, set `COMMON_ANODE 1` and connect the long leg to 3V3 instead of GND.
 
-## Kurulum
+## Setup
 
 ### 1. Raspberry Pi
 
@@ -86,33 +86,33 @@ cd SmartRoom-Hub
 bash deploy/install.sh
 ```
 
-Betik Mosquitto'yu şifreli kurar, hub'ı açılışta başlayan bir servis yapar ve sonunda panel adresiyle ESP32'ye yazacağın MQTT bilgilerini gösterir.
+The script installs Mosquitto with a password, sets up the hub as a service that starts at boot, and finally prints the dashboard address and the MQTT details for your ESP32.
 
-> Mosquitto zaten kuruluysa dikkat: betik 1883 portu için şifresiz erişimi kapatan bir ayar ekler ve Mosquitto'yu yeniden başlatır. Şifresiz bağlanan eski cihazların bağlanamaz; kendi 1883 ayarın varsa önce onunla birleştir.
+> Careful if you already have Mosquitto installed: the script adds a setting that disables passwordless access on port 1883 and restarts Mosquitto. Older devices that connect without a password will stop working. If you have your own 1883 configuration, merge it first.
 
 ### 2. ESP32
 
-1. Arduino IDE'de **esp32** (Espressif, 3.x) kart paketini kur.
-2. Kütüphane yöneticisinden **PubSubClient**, **ArduinoJson** (7.x) ve **DHT sensor library** (Adafruit) kur.
-3. `firmware/room_node/secrets.example.h` dosyasını aynı klasöre `secrets.h` adıyla kopyala ve doldur.
-4. Kart olarak **ESP32 Dev Module** seç ve `room_node.ino` dosyasını yükle.
+1. Install the **esp32** (Espressif, 3.x) board package in the Arduino IDE.
+2. From the library manager, install **PubSubClient**, **ArduinoJson** (7.x) and **DHT sensor library** (Adafruit).
+3. Copy `firmware/room_node/secrets.example.h` to `secrets.h` in the same folder and fill it in.
+4. Select **ESP32 Dev Module** as the board and upload `room_node.ino`.
 
-`secrets.h` ve `config.json` git'e eklenmez, şifrelerin repoya gitmez.
+`secrets.h` and `config.json` are ignored by git, so your passwords never end up in the repo.
 
-### 3. Ayarlar
+### 3. Settings
 
-Sıcaklık eşikleri, gece saatleri ve bekleme süreleri `hub/config.json` içindedir. Değiştirdikten sonra: `sudo systemctl restart smartroom-hub`
+Temperature thresholds, night hours and wait times are in `hub/config.json`. After changing them: `sudo systemctl restart smartroom-hub`
 
-Sorun olursa kayıtlara bak: `journalctl -u smartroom-hub -f`
+If something goes wrong, check the logs: `journalctl -u smartroom-hub -f`
 
-## Sınırlar
+## Limitations
 
-- Panelin şifresi yoktur, aynı ağdaki herkes kullanabilir. Modemden 8080 ya da 1883 portunu dışarı açma. Yalnızca Pi'den açılsın istersen `"http_host": "127.0.0.1"` yap.
-- MQTT trafiği ev ağında şifrelenmeden gider (TLS yok).
-- Ortam ışığı lüks değil, 0-100 arası göreli bir değerdir. `dark_lux_pct` eşiğini kendi odana göre ayarla.
-- PIR hareketi algılar, varlığı değil. Kıpırdamadan oturursan ışık sönebilir.
-- MQTT'ye ulaşılamazken yeniden bağlanma denemeleri butonları birkaç saniye geciktirebilir.
-- Şimdilik tek oda düğümü desteklenir.
+- The dashboard has no password, so anyone on the same network can use it. Don't expose port 8080 or 1883 on your router. To open it only from the Pi, set `"http_host": "127.0.0.1"`.
+- MQTT traffic travels unencrypted on your home network (no TLS).
+- Ambient light is a relative 0-100 value, not lux. Tune the `dark_lux_pct` threshold for your own room.
+- A PIR detects motion, not presence. If you sit perfectly still, the light may turn off.
+- While MQTT is unreachable, reconnection attempts can delay the buttons by a few seconds.
+- Only one room node is supported for now.
 
 ## Test
 
@@ -122,8 +122,8 @@ pip install -r requirements.txt
 python3 -m unittest -v
 ```
 
-Kendi broker'ını ESP32 olmadan denemek için: `python3 sim.py --host <pi-adresi> --user smartroom --password <şifre>`
+To try your own broker without an ESP32: `python3 sim.py --host <pi-address> --user smartroom --password <password>`
 
 ---
 
-Oda görüntüleri programın kendisinden, simülasyon verisiyle alındı.
+The room images were taken from the program itself, with simulated data.

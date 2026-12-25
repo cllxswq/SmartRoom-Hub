@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -11,65 +11,65 @@
 <body>
 <header>
   <h1>SmartRoom-Hub</h1>
-  <span id="sim" class="chip warn" hidden>Simülasyon verisi</span>
-  <span id="link" class="chip" role="status">Bağlanıyor…</span>
+  <span id="sim" class="chip warn" hidden>Simulated data</span>
+  <span id="link" class="chip" role="status">Connecting…</span>
 </header>
 
 <main>
-  <section class="stage" aria-label="Oda">
+  <section class="stage" aria-label="Room">
     <div id="room"></div>
     <dl class="tiles">
-      <div><dt>Sıcaklık</dt><dd id="v-temp">–</dd></div>
-      <div><dt>Nem</dt><dd id="v-hum">–</dd></div>
-      <div><dt>Ortam ışığı</dt><dd id="v-lux">–</dd></div>
-      <div><dt>Hareket</dt><dd id="v-motion">–</dd></div>
+      <div><dt>Temperature</dt><dd id="v-temp">–</dd></div>
+      <div><dt>Humidity</dt><dd id="v-hum">–</dd></div>
+      <div><dt>Ambient light</dt><dd id="v-lux">–</dd></div>
+      <div><dt>Motion</dt><dd id="v-motion">–</dd></div>
     </dl>
   </section>
 
   <div class="controls">
     <section>
-      <div class="head"><h2>Işık</h2><button id="light-on" class="switch" role="switch" aria-checked="false" aria-label="Işık"></button></div>
+      <div class="head"><h2>Light</h2><button id="light-on" class="switch" role="switch" aria-checked="false" aria-label="Light"></button></div>
       <div class="swatches" id="swatches"></div>
-      <label class="slider"><span>Parlaklık</span><input id="brightness" type="range" min="1" max="100"><output id="o-brightness"></output></label>
-      <div class="segments" id="effects" role="group" aria-label="Işık efekti">
-        <button data-v="solid">Sabit</button><button data-v="breathe">Nefes</button><button data-v="rainbow">Gökkuşağı</button>
+      <label class="slider"><span>Brightness</span><input id="brightness" type="range" min="1" max="100"><output id="o-brightness"></output></label>
+      <div class="segments" id="effects" role="group" aria-label="Light effect">
+        <button data-v="solid">Solid</button><button data-v="breathe">Breathe</button><button data-v="rainbow">Rainbow</button>
       </div>
       <p class="hold" id="hold-light"></p>
     </section>
     <section>
       <div class="head"><h2>Fan</h2><button id="fan-on" class="switch" role="switch" aria-checked="false" aria-label="Fan"></button></div>
-      <label class="slider"><span>Hız</span><input id="fan" type="range" min="0" max="100" step="10"><output id="o-fan"></output></label>
+      <label class="slider"><span>Speed</span><input id="fan" type="range" min="0" max="100" step="10"><output id="o-fan"></output></label>
       <p class="hold" id="hold-fan"></p>
     </section>
     <section>
-      <div class="head"><h2>Odak modu</h2><strong id="focus-left"></strong></div>
+      <div class="head"><h2>Focus mode</h2><strong id="focus-left"></strong></div>
       <div class="bar" id="focus-bar" hidden><i></i></div>
-      <form id="focus-form"><input id="focus-min" type="number" min="1" max="1440" value="25" required aria-label="Dakika"><span>dakika</span><button class="primary">Başlat</button></form>
-      <button id="focus-stop" class="primary" hidden>Durdur</button>
+      <form id="focus-form"><input id="focus-min" type="number" min="1" max="1440" value="25" required aria-label="Minutes"><span>minutes</span><button class="primary">Start</button></form>
+      <button id="focus-stop" class="primary" hidden>Stop</button>
     </section>
     <section>
-      <h2>Sahneler</h2>
+      <h2>Scenes</h2>
       <div class="scenes" id="scenes"></div>
     </section>
   </div>
 
   <section class="history">
-    <div class="head"><h2>Geçmiş</h2>
-      <div class="segments" id="range" role="group" aria-label="Zaman aralığı"><button data-v="1">1 saat</button><button data-v="24" aria-pressed="true">24 saat</button><button data-v="168">7 gün</button></div>
+    <div class="head"><h2>History</h2>
+      <div class="segments" id="range" role="group" aria-label="Time range"><button data-v="1">1 hour</button><button data-v="24" aria-pressed="true">24 hours</button><button data-v="168">7 days</button></div>
     </div>
     <div class="charts">
-      <figure><figcaption>Sıcaklık (°C)</figcaption><div class="chart" id="c-temp"></div></figure>
-      <figure><figcaption>Nem (%)</figcaption><div class="chart" id="c-hum"></div></figure>
+      <figure><figcaption>Temperature (°C)</figcaption><div class="chart" id="c-temp"></div></figure>
+      <figure><figcaption>Humidity (%)</figcaption><div class="chart" id="c-hum"></div></figure>
     </div>
-    <details><summary>Tablo olarak göster</summary><div class="table"><table><thead><tr><th>Zaman</th><th>Sıcaklık (°C)</th><th>Nem (%)</th></tr></thead><tbody id="rows"></tbody></table></div></details>
+    <details><summary>Show as table</summary><div class="table"><table><thead><tr><th>Time</th><th>Temperature (°C)</th><th>Humidity (%)</th></tr></thead><tbody id="rows"></tbody></table></div></details>
   </section>
 
   <section>
-    <h2>Otomasyon</h2>
+    <h2>Automation</h2>
     <div class="autos" id="autos"></div>
   </section>
   <section>
-    <h2>Son olaylar</h2>
+    <h2>Recent events</h2>
     <ol class="events" id="events"></ol>
   </section>
 </main>

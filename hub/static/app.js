@@ -2,20 +2,20 @@ const $ = id => document.getElementById(id);
 const App = window.App = {
   clock: s => (s >= 3600 ? Math.floor(s / 3600) + ":" : "") + String(Math.floor(s / 60) % 60).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"),
 };
-const COLORS = { "#fff1d6": "Sıcak beyaz", "#ff6a2b": "Turuncu", "#ff2bd6": "Pembe", "#5b3dff": "Mor", "#2b9dff": "Mavi", "#2bff88": "Yeşil" };
+const COLORS = { "#fff1d6": "Warm white", "#ff6a2b": "Orange", "#ff2bd6": "Pink", "#5b3dff": "Purple", "#2b9dff": "Blue", "#2bff88": "Green" };
 const AUTOS = {
-  fan: ["Akıllı fan", "Sıcaklığa göre açılır ve hızlanır"],
-  motion: ["Hareketle ışık", "Karanlıkta açılır, kimse yoksa söner"],
-  night: ["Gece kısması", "Gece otomatik ışık loş ve sıcak yanar"],
+  fan: ["Smart fan", "Turns on and speeds up with the temperature"],
+  motion: ["Motion light", "Turns on in the dark, off when nobody is around"],
+  night: ["Night dimming", "Automatic light is dim and warm at night"],
 };
-const decimal = (n, d = 1) => n.toLocaleString("tr-TR", { minimumFractionDigits: d, maximumFractionDigits: d });
+const decimal = (n, d = 1) => n.toLocaleString("en-GB", { minimumFractionDigits: d, maximumFractionDigits: d });
 
-// ---- Sunucu ----
+// ---- Server ----
 const live = {
   subscribe(callback) {
     const source = new EventSource("api/events");
     source.onmessage = e => callback(JSON.parse(e.data));
-    source.onerror = () => { chip("Hub'a ulaşılamıyor", "bad"); setTimeout(() => source.readyState === 2 && live.subscribe(callback), 5000); source.readyState === 2 && source.close(); };
+    source.onerror = () => { chip("Can't reach the hub", "bad"); setTimeout(() => source.readyState === 2 && live.subscribe(callback), 5000); source.readyState === 2 && source.close(); };
   },
   async command(body) {
     const reply = await fetch("api/command", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -23,7 +23,7 @@ const live = {
   },
   async history(hours) {
     const reply = await fetch("api/history?hours=" + hours);
-    if (!reply.ok) throw new Error("Geçmiş alınamadı");
+    if (!reply.ok) throw new Error("Could not load history");
     return reply.json();
   },
 };
@@ -34,7 +34,7 @@ async function send(body) {
   try {
     await server.command(body);
   } catch (error) {
-    $("toast").textContent = error instanceof TypeError ? "Hub'a ulaşılamıyor" : error.message;
+    $("toast").textContent = error instanceof TypeError ? "Can't reach the hub" : error.message;
     $("toast").hidden = false;
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => { $("toast").hidden = true; }, 4000);
@@ -43,7 +43,7 @@ async function send(body) {
 }
 function chip(text, kind) { $("link").textContent = text; $("link").className = "chip " + kind; }
 
-// ---- Kontroller ----
+// ---- Controls ----
 const toggleLight = () => state && send({ light: { on: !state.light.on } });
 const toggleFan = () => state && send({ fan: state.fan ? 0 : 60 });
 const drawRoom = Room($("room"), { onLamp: toggleLight, onFan: toggleFan });
@@ -58,13 +58,13 @@ for (const [color, name] of Object.entries(COLORS)) {
   b.onclick = () => send({ light: { on: true, color, effect: state?.light.effect === "rainbow" ? "solid" : state?.light.effect ?? "solid" } });
   $("swatches").append(b);
 }
-const picker = Object.assign(document.createElement("input"), { type: "color", title: "Özel renk", ariaLabel: "Özel renk" });
+const picker = Object.assign(document.createElement("input"), { type: "color", title: "Custom color", ariaLabel: "Custom color" });
 picker.onchange = () => send({ light: { on: true, color: picker.value, effect: "solid" } });
 $("swatches").append(picker);
 
 for (const [id, make] of [["brightness", v => ({ light: { on: true, brightness: v } })], ["fan", v => ({ fan: v })]]) {
   const input = $(id);
-  input.oninput = () => { input.dataset.busy = 1; $("o-" + id).textContent = "%" + input.value; };
+  input.oninput = () => { input.dataset.busy = 1; $("o-" + id).textContent = input.value + "%"; };
   input.onchange = () => { delete input.dataset.busy; send(make(+input.value)); };
 }
 $("effects").onclick = e => e.target.dataset.v && send({ light: { on: true, effect: e.target.dataset.v } });
@@ -78,22 +78,22 @@ for (const [key, [name, hint]] of Object.entries(AUTOS)) {
   $("autos").append(row);
 }
 
-// ---- Durumu çiz ----
+// ---- Draw the state ----
 const press = (box, value) => { for (const b of $(box).querySelectorAll("button")) b.setAttribute("aria-pressed", b.dataset.v === value); };
-const setSlider = (id, value) => { if (!$(id).dataset.busy) { $(id).value = value; $("o-" + id).textContent = "%" + value; } };
-const pause = (id, seconds) => { $(id).textContent = seconds ? `Elle ayarlandı, otomasyon ${Math.ceil(seconds / 60)} dk bekliyor` : ""; };
+const setSlider = (id, value) => { if (!$(id).dataset.busy) { $(id).value = value; $("o-" + id).textContent = value + "%"; } };
+const pause = (id, seconds) => { $(id).textContent = seconds ? `Set by hand, automation paused for ${Math.ceil(seconds / 60)} min` : ""; };
 
 function render(s) {
   state = s;
   $("sim").hidden = !s.simulated;
-  if (!s.mqtt) chip("MQTT bağlantısı yok", "bad");
-  else if (!s.online) chip("ESP32 çevrimdışı", "bad");
-  else chip("ESP32 çevrimiçi" + (s.sensors.rssi != null ? ` · ${s.sensors.rssi} dBm` : ""), "ok");
+  if (!s.mqtt) chip("No MQTT connection", "bad");
+  else if (!s.online) chip("ESP32 offline", "bad");
+  else chip("ESP32 online" + (s.sensors.rssi != null ? ` · ${s.sensors.rssi} dBm` : ""), "ok");
   const v = s.online ? s.sensors : {};
   $("v-temp").textContent = v.temp == null ? "–" : decimal(v.temp) + " °C";
-  $("v-hum").textContent = v.hum == null ? "–" : "%" + Math.round(v.hum);
-  $("v-lux").textContent = v.lux == null ? "–" : "%" + v.lux;
-  $("v-motion").textContent = v.motion == null ? "–" : v.motion ? "Var" : "Yok";
+  $("v-hum").textContent = v.hum == null ? "–" : Math.round(v.hum) + "%";
+  $("v-lux").textContent = v.lux == null ? "–" : v.lux + "%";
+  $("v-motion").textContent = v.motion == null ? "–" : v.motion ? "Yes" : "No";
   $("light-on").setAttribute("aria-checked", s.light.on);
   $("fan-on").setAttribute("aria-checked", s.fan > 0);
   setSlider("brightness", s.light.brightness);
@@ -111,7 +111,7 @@ function render(s) {
   press("scenes", s.scene);
   $("events").replaceChildren(...s.events.map(e => {
     const li = document.createElement("li"), time = document.createElement("time");
-    time.textContent = new Date(e.ts * 1000).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+    time.textContent = new Date(e.ts * 1000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
     li.append(time, e.text);
     return li;
   }));
@@ -131,13 +131,13 @@ function drawFocus() {
 }
 setInterval(() => { if (focusEnd) { state.focus.left = drawFocus(); drawRoom(state); } }, 1000);
 
-// ---- Grafikler ----
+// ---- Charts ----
 let hours = 24, past = null;
-const when = ts => new Date(ts * 1000).toLocaleString("tr-TR", hours > 24 ? { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" } : { hour: "2-digit", minute: "2-digit" });
+const when = ts => new Date(ts * 1000).toLocaleString("en-GB", hours > 24 ? { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" } : { hour: "2-digit", minute: "2-digit" });
 
 function chart(id, column, color, unit) {
   const box = $(id), rows = past.rows.filter(r => r[column] != null);
-  if (rows.length < 2) { box.innerHTML = '<p class="empty">Henüz yeterli ölçüm yok.</p>'; return; }
+  if (rows.length < 2) { box.innerHTML = '<p class="empty">Not enough measurements yet.</p>'; return; }
   const W = box.clientWidth, H = 190, L = 30, R = 46, T = 12, B = 24;
   const values = rows.map(r => r[column]);
   let low = Math.floor(Math.min(...values) - .5), high = Math.ceil(Math.max(...values) + .5);
@@ -148,11 +148,11 @@ function chart(id, column, color, unit) {
   let grid = "", path = "";
   for (let v = low; v <= high; v += tick) grid += `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
   const marks = W < 420 ? 2 : 4;
-  for (let i = 0; i <= marks; i++) grid += `<text x="${L + (W - L - R) * i / marks}" y="${H - 5}" text-anchor="${i ? i === marks ? "end" : "middle" : "start"}">${hours > 24 ? new Date((start + (end - start) * i / marks) * 1000).toLocaleDateString("tr-TR", { day: "numeric", month: "short" }) : when(start + (end - start) * i / marks)}</text>`;
-  // Ölçüm kesildiyse çizgi de kesilir.
+  for (let i = 0; i <= marks; i++) grid += `<text x="${L + (W - L - R) * i / marks}" y="${H - 5}" text-anchor="${i ? i === marks ? "end" : "middle" : "start"}">${hours > 24 ? new Date((start + (end - start) * i / marks) * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : when(start + (end - start) * i / marks)}</text>`;
+  // A gap in the data is a gap in the line.
   rows.forEach((r, i) => { path += (i && r[0] - rows[i - 1][0] <= Math.max(past.step * 2.5, 700) ? "L" : "M") + x(r[0]).toFixed(1) + " " + y(r[column]).toFixed(1); });
   const final = rows.at(-1);
-  box.innerHTML = `<svg role="img" aria-label="${unit === "°C" ? "Sıcaklık" : "Nem"} grafiği, son değer ${decimal(final[column])}">${grid}<path class="line" stroke="${color}" d="${path}"/>
+  box.innerHTML = `<svg role="img" aria-label="${unit === "°C" ? "Temperature" : "Humidity"} chart, latest value ${decimal(final[column])}">${grid}<path class="line" stroke="${color}" d="${path}"/>
     <circle cx="${x(final[0])}" cy="${y(final[column])}" r="4" fill="${color}" stroke="var(--card)" stroke-width="2"/><text x="${x(final[0]) + 8}" y="${y(final[column]) + 4}" style="fill:var(--text);font-weight:600">${decimal(final[column])}</text>
     <g class="cross" visibility="hidden"><line stroke="var(--muted)" y1="${T}" y2="${H - B}"/><circle r="4.5" fill="${color}" stroke="var(--card)" stroke-width="2"/></g></svg><div class="tip" hidden></div>`;
   const cross = box.querySelector(".cross"), tip = box.querySelector(".tip");
@@ -163,7 +163,7 @@ function chart(id, column, color, unit) {
     cross.firstElementChild.setAttribute("transform", `translate(${x(r[0])})`);
     cross.lastElementChild.setAttribute("transform", `translate(${x(r[0])} ${y(r[column])})`);
     tip.hidden = false;
-    tip.textContent = `${when(r[0])} · ${unit === "%" ? "%" + decimal(r[column]) : decimal(r[column]) + " " + unit}`;
+    tip.textContent = `${when(r[0])} · ${unit === "%" ? decimal(r[column]) + "%" : decimal(r[column]) + " " + unit}`;
     tip.style.left = Math.min(W - tip.offsetWidth, Math.max(0, x(r[0]) - tip.offsetWidth / 2)) + "px";
   };
   box.onpointerleave = () => { cross.setAttribute("visibility", "hidden"); tip.hidden = true; };
@@ -175,7 +175,7 @@ function drawCharts() {
   $("rows").innerHTML = past.rows.toReversed().map(r => `<tr><td>${when(r[0])}</td><td>${r[1] == null ? "–" : decimal(r[1])}</td><td>${r[2] == null ? "–" : decimal(r[2])}</td></tr>`).join("");
 }
 async function loadHistory() {
-  try { past = await server.history(hours); drawCharts(); } catch { /* bağlantı rozeti zaten uyarıyor */ }
+  try { past = await server.history(hours); drawCharts(); } catch { /* the connection badge already warns */ }
 }
 $("range").onclick = e => { if (e.target.dataset.v) { hours = +e.target.dataset.v; press("range", e.target.dataset.v); loadHistory(); } };
 new ResizeObserver(drawCharts).observe($("c-temp"));

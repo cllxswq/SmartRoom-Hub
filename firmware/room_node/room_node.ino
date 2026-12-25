@@ -1,12 +1,12 @@
-// SmartRoom-Hub oda düğümü
-// Kart: ESP32 Dev Module (esp32 paketi 3.x) | Seri monitör: 115200
-// Kütüphaneler: PubSubClient, ArduinoJson 7, DHT sensor library (Adafruit)
+// SmartRoom-Hub room node
+// Board: ESP32 Dev Module (esp32 package 3.x) | Serial monitor: 115200
+// Libraries: PubSubClient, ArduinoJson 7, DHT sensor library (Adafruit)
 //
-// Olmayan parçayı 0 yap: panel o ölçümü "veri yok" gösterir.
+// Set missing parts to 0: the dashboard shows no value for them.
 #define HAS_DHT 1
 #define HAS_PIR 1
 #define HAS_LDR 1
-#define COMMON_ANODE 0   // RGB LED'in uzun bacağı 3V3'e bağlıysa 1
+#define COMMON_ANODE 0   // 1 if the RGB LED's long leg goes to 3V3
 
 #include <WiFi.h>
 #include <PubSubClient.h>
@@ -19,12 +19,12 @@
 #define NODE "room1"
 #define TOPIC(name) "smartroom/" NODE "/" name
 
-const int PIN_BUTTON[3] = {13, 14, 27};  // ışık, fan, odak
+const int PIN_BUTTON[3] = {13, 14, 27};  // light, fan, focus
 const int PIN_RGB[3] = {25, 26, 33};
-const int PIN_FAN = 32;                  // MOSFET kapısı
+const int PIN_FAN = 32;                  // MOSFET gate
 const int PIN_DHT = 4;
 const int PIN_PIR = 23;
-const int PIN_LDR = 34;                  // ADC1: WiFi açıkken de çalışır
+const int PIN_LDR = 34;                  // ADC1: also works while WiFi is on
 
 const uint32_t DEBOUNCE_MS = 40;
 const uint32_t TELEMETRY_MS = 5000;
@@ -53,10 +53,10 @@ struct Button {
 uint32_t lastTelemetry = 0, lastWifiTry = 0, lastMqttTry = 0;
 bool motionSent = false;
 
-// ---------- Çıkışlar ----------
+// ---------- Outputs ----------
 
 void writeChannel(int i, float value) {  // value: 0-1
-  uint32_t duty = lroundf(value * value * 4095);  // gözün algısına yakın eğri
+  uint32_t duty = lroundf(value * value * 4095);  // curve close to how the eye sees brightness
 #if COMMON_ANODE
   duty = 4095 - duty;
 #endif
@@ -71,7 +71,7 @@ void renderLight() {
   } else if (light.effect == Light::RAINBOW) {
     float hue = (millis() % 8000) / 8000.0f * 6;
     for (int i = 0; i < 3; i++) {
-      float d = fabsf(fmodf(hue + 6 - i * 2, 6) - 3);  // her renk 120 derece kaymış
+      float d = fabsf(fmodf(hue + 6 - i * 2, 6) - 3);  // each color shifted by 120 degrees
       rgb[i] = constrain(d - 1, 0.0f, 1.0f);
     }
   }
@@ -106,7 +106,7 @@ void publishTelemetry() {
   if (!isnan(h)) doc["hum"] = roundf(h * 10) / 10;
 #endif
 #if HAS_LDR
-  doc["lux"] = analogRead(PIN_LDR) * 100 / 4095;  // lüks değil, 0-100 göreli ışık
+  doc["lux"] = analogRead(PIN_LDR) * 100 / 4095;  // relative light 0-100, not lux
 #endif
 #if HAS_PIR
   motionSent = digitalRead(PIN_PIR);
@@ -155,23 +155,23 @@ void keepConnected() {
     return;
   }
   if (mqtt.connected() || (lastMqttTry && now - lastMqttTry < RETRY_MS)) return;
-  // Kart kaybolursa broker bizim yerimize "offline" yayınlar.
+  // If the board disappears, the broker publishes "offline" for us.
   if (mqtt.connect("smartroom-" NODE, MQTT_USER, MQTT_PASSWORD, TOPIC("status"), 1, true, "offline")) {
     mqtt.publish(TOPIC("status"), "online", true);
     mqtt.subscribe(TOPIC("set"), 1);
     publishState();
     publishTelemetry();
-    Serial.println("MQTT bağlandı");
+    Serial.println("MQTT connected");
   } else {
-    Serial.printf("MQTT hatası: %d\n", mqtt.state());
+    Serial.printf("MQTT error: %d\n", mqtt.state());
   }
   lastMqttTry = millis();
 }
 
-// ---------- Butonlar ----------
+// ---------- Buttons ----------
 
 void pressed(int i) {
-  // Işık ve fan karta bağlı: Pi ya da WiFi kapalıyken de çalışır.
+  // Light and fan are wired to the board: they work even when the Pi or WiFi is down.
   if (i == 0) {
     light.on = !light.on;
   } else if (i == 1) {
@@ -180,7 +180,7 @@ void pressed(int i) {
   }
   char msg[12];
   snprintf(msg, sizeof msg, "{\"n\":%d}", i + 1);
-  mqtt.publish(TOPIC("button"), msg);  // önce buton: hub otomasyonu bekletsin
+  mqtt.publish(TOPIC("button"), msg);  // button first, so the hub pauses its automation
   if (i < 2) publishState();
 }
 
@@ -200,12 +200,12 @@ void readButtons() {
   }
 }
 
-// ---------- Ana akış ----------
+// ---------- Main flow ----------
 
 void setup() {
   Serial.begin(115200);
   for (int pin : PIN_RGB) ledcAttach(pin, 5000, 12);
-  ledcAttach(PIN_FAN, 25000, 10);  // 25 kHz: fan ötmez
+  ledcAttach(PIN_FAN, 25000, 10);  // 25 kHz: no fan whine
   renderLight();
   renderFan();
   for (int pin : PIN_BUTTON) pinMode(pin, INPUT_PULLUP);
@@ -218,7 +218,7 @@ void setup() {
 
   WiFi.mode(WIFI_STA);
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
-  net.setConnectionTimeout(2000);  // Pi kapalıyken butonlar uzun süre donmasın
+  net.setConnectionTimeout(2000);  // keep the buttons from freezing for long when the Pi is off
   mqtt.setServer(MQTT_HOST, MQTT_PORT);
   mqtt.setBufferSize(512);
   mqtt.setSocketTimeout(2);
@@ -234,7 +234,7 @@ void loop() {
   if (mqtt.connected()) {
     bool moved = false;
 #if HAS_PIR
-    moved = digitalRead(PIN_PIR) && !motionSent;  // hareketi 5 sn bekletme
+    moved = digitalRead(PIN_PIR) && !motionSent;  // do not hold motion back for 5 s
 #endif
     if (moved || millis() - lastTelemetry > TELEMETRY_MS) publishTelemetry();
   }

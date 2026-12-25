@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# Raspberry Pi OS kurulumu: Mosquitto + SmartRoom-Hub servisi.
-# Kullanım: ./deploy/install.sh   (sudo'yu kendisi ister)
+# Raspberry Pi OS setup: Mosquitto + the SmartRoom-Hub service.
+# Usage: ./deploy/install.sh   (asks for sudo itself)
 set -euo pipefail
 
 if [[ $EUID -eq 0 ]]; then
-  echo "Normal kullanıcıyla çalıştır, sudo'yu betik kendisi ister." >&2
+  echo "Run this as a normal user; the script asks for sudo itself." >&2
   exit 1
 fi
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 if [[ "$root" == *" "* ]]; then
-  echo "Klasör yolunda boşluk olmasın: $root" >&2
+  echo "The folder path must not contain spaces: $root" >&2
   exit 1
 fi
 config="$root/hub/config.json"
@@ -22,7 +22,7 @@ python3 -m venv "$root/.venv"
 
 if [[ ! -f "$config" ]]; then
   password="$(python3 -c 'import secrets; print(secrets.token_urlsafe(12))')"
-  (umask 077; sed "s/BURAYA_MQTT_SIFRESI/$password/" "$root/hub/config.example.json" > "$config")
+  (umask 077; sed "s/YOUR_MQTT_PASSWORD/$password/" "$root/hub/config.example.json" > "$config")
 fi
 password="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["mqtt_password"])' "$config")"
 user="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["mqtt_user"])' "$config")"
@@ -57,5 +57,5 @@ sudo systemctl restart smartroom-hub
 
 address="$(hostname -I | awk '{print $1}')"
 echo
-echo "Panel:            http://$address:8080"
-echo "secrets.h için:   MQTT_HOST $address | MQTT_USER $user | MQTT_PASSWORD $password"
+echo "Dashboard:      http://$address:8080"
+echo "For secrets.h:  MQTT_HOST $address | MQTT_USER $user | MQTT_PASSWORD $password"

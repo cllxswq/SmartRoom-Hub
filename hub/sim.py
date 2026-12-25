@@ -1,7 +1,7 @@
-"""Sahte ESP32: kart olmadan hub'ı ve paneli denemek için.
+"""Fake ESP32: try the hub and dashboard without a board.
 
-Hub içinde:      python main.py --sim
-Gerçek MQTT ile: python sim.py --host 127.0.0.1 --user smartroom --password ...
+Inside the hub:  python main.py --sim
+Over real MQTT:  python sim.py --host 127.0.0.1 --user smartroom --password ...
 """
 import argparse
 import json
@@ -10,7 +10,7 @@ import random
 import threading
 import time
 
-DAY_S = 240  # simülasyonda bir gün 4 dakika sürer
+DAY_S = 240  # one simulated day lasts 4 minutes
 
 
 class SimNode:
@@ -61,7 +61,7 @@ class SimNode:
 
 
 def seed_history(store, now):
-    """Panelin grafikleri boş açılmasın diye 24 saatlik uydurma geçmiş."""
+    """24 hours of made-up history so the dashboard charts are not empty."""
     rng = random.Random(7)
     for minute in range(24 * 60, 0, -5):
         ts = now - minute * 60
@@ -73,7 +73,7 @@ def seed_history(store, now):
 def main():
     import paho.mqtt.client as mqtt
 
-    parser = argparse.ArgumentParser(description="MQTT üzerinden sahte ESP32")
+    parser = argparse.ArgumentParser(description="Fake ESP32 over MQTT")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=1883)
     parser.add_argument("--node", default="room1")
